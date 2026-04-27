@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>EduMind Chat</title>
+    <style>
+        body { font-family: Arial; background: #f0f4f8; margin: 0; padding: 20px; }
+        .container { max-width: 700px; margin: auto; }
+        h2 { color: #1a2744; text-align: center; }
+        .upload-box { background: white; border-radius: 10px; padding: 20px; margin-bottom: 15px; text-align: center; }
+        #chat-box { background: white; border-radius: 10px; padding: 20px; height: 400px; overflow-y: auto; margin-bottom: 15px; }
+        .user-msg { background: #1a2744; color: white; padding: 10px; border-radius: 10px; margin: 5px 0; text-align: right; }
+        .bot-msg { background: #2a9d8f; color: white; padding: 10px; border-radius: 10px; margin: 5px 0; text-align: right; }
+        #input-area { display: flex; gap: 10px; }
+        #user-input { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #ccc; font-size: 16px; }
+        button { background: #1a2744; color: white; padding: 10px 20px; border: none; border-radius: 10px; cursor: pointer; font-size: 16px; }
+        #status { color: #2a9d8f; font-weight: bold; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🎓 EduMind - المعلم الذكي</h2>
+        
+        <div class="upload-box">
+            <p>ارفعي صوت المعلم أول:</p>
+            <input type="file" id="voice-file" accept="audio/*" />
+            <button onclick="uploadVoice()">تحليل الصوت</button>
+            <div id="status"></div>
+        </div>
+
+        <div id="chat-box"></div>
+        
+        <div id="input-area">
+            <input type="text" id="user-input" placeholder="اكتبي سؤالك هون..." />
+            <button onclick="sendMessage()">إرسال</button>
+        </div>
+    </div>
+
+    <script>
+        async function uploadVoice() {
+            const file = document.getElementById("voice-file").files[0];
+            if (!file) return;
+
+            document.getElementById("status").innerText = "جاري التحليل...";
+
+            const formData = new FormData();
+            formData.append("voice", file);
+
+            const response = await fetch("/upload-voice", {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+            document.getElementById("status").innerText = "✅ " + data.status;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById("user-input");
+            const chatBox = document.getElementById("chat-box");
+            const message = input.value.trim();
+            if (!message) return;
+
+            chatBox.innerHTML += `<div class="user-msg">${message}</div>`;
+            input.value = "";
+
+            const response = await fetch("/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message })
+            });
+
+            const data = await response.json();
+            chatBox.innerHTML += `<div class="bot-msg">${data.reply}</div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        document.getElementById("user-input").addEventListener("keypress", function(e) {
+            if (e.key === "Enter") sendMessage();
+        });
+    </script>
+</body>
+</html>
